@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Heart Sound Analyzer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .hero-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+        }
+        .card {
+            border: none;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-1px);
+        }
+        .upload-area {
+            border: 2px dashed #007bff;
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .upload-area:hover {
+            border-color: #0056b3;
+            background-color: #f8f9fa;
+        }
+        .upload-area.dragover {
+            border-color: #28a745;
+            background-color: #e8f5e9;
+        }
+        .feature-icon {
+            font-size: 2rem;
+            color: #007bff;
+            margin-bottom: 0.5rem;
+        }
+        .compact-section {
+            margin-bottom: 1rem;
+        }
+        .form-label {
+            font-size: 0.9rem;
+            margin-bottom: 0.3rem;
+        }
+        .info-card {
+            padding: 1rem;
+        }
+        .info-card h6 {
+            font-size: 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .info-card ul {
+            margin-bottom: 0.5rem;
+        }
+        .info-card li {
+            font-size: 0.9rem;
+            margin-bottom: 0.2rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-heartbeat me-2"></i>
+                Heart Sound Analyzer
+            </a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-section">
+        <div class="container text-center">
+            <h2 class="fw-bold mb-2">Heart Sound Analyzer</h2>
+            <p class="mb-3">Comprehensive acoustic analysis with AI-powered clinical insights</p>
+            <div class="row justify-content-center">
+                <div class="col-md-10">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <i class="fas fa-waveform-path feature-icon"></i>
+                            <h6>Frequency Analysis</h6>
+                        </div>
+                        <div class="col-md-4">
+                            <i class="fas fa-chart-line feature-icon"></i>
+                            <h6>Beat Detection</h6>
+                        </div>
+                        <div class="col-md-4">
+                            <i class="fas fa-brain feature-icon"></i>
+                            <h6>AI Interpretation</h6>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h3 class="card-title mb-0">
+                            <i class="fas fa-upload me-2"></i>
+                            Upload Heart Sound Recording
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        {% with messages = get_flashed_messages() %}
+                            {% if messages %}
+                                {% for message in messages %}
+                                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                        {{ message }}
+                                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+                        {% endwith %}
+
+                        <form method="POST" action="/upload" enctype="multipart/form-data" id="uploadForm">
+                            <div class="upload-area mb-3" id="uploadArea">
+                                <i class="fas fa-cloud-upload-alt fa-2x text-primary mb-2"></i>
+                                <h5>Drag & Drop or Click to Browse</h5>
+                                <small class="text-muted">MP3, WAV, M4A files (max 16MB)</small>
+                                <input type="file" class="form-control d-none" id="file" name="file" accept=".mp3,.wav,.m4a" required>
+                                <div id="fileName" class="mt-2 text-success fw-bold"></div>
+                            </div>
+
+                            <!-- New Context Section -->
+                            <div class="mb-3">
+                                <label for="audioContext" class="form-label">
+                                    <i class="fas fa-info-circle me-1"></i>
+                                    Audio Context (Optional)
+                                    <i class="fas fa-question-circle text-muted ms-1" data-bs-toggle="tooltip" 
+                                       data-bs-placement="right" 
+                                       title="Describe the audio recording: e.g., heart sounds (systolic murmur, mitral valve), lung sounds (wheezing, crackles), bowel sounds, vascular sounds, etc. This helps improve AI analysis accuracy."></i>
+                                </label>
+                                <textarea class="form-control" 
+                                          id="audioContext" 
+                                          name="audio_context" 
+                                          rows="3" 
+                                          placeholder="Describe your audio recording (e.g., heart sounds from mitral area, lung sounds with suspected wheeze, recorded during exercise, patient age and symptoms, etc.)"
+                                          maxlength="500"></textarea>
+                                <small class="form-text text-muted">
+                                    <strong>Examples:</strong> 
+                                    <span class="badge bg-light text-dark me-1">"Heart sounds, systolic murmur, 65-year-old patient"</span>
+                                    <span class="badge bg-light text-dark me-1">"Lung sounds, suspected asthma, wheezing present"</span>
+                                    <span class="badge bg-light text-dark me-1">"Heart sounds recorded during stress test"</span>
+                                    <br>
+                                    <span class="text-info">This context will be used to enhance AI interpretation accuracy.</span>
+                                </small>
+                                <div class="mt-1">
+                                    <small class="text-muted">
+                                        <span id="charCount">0</span>/500 characters
+                                    </small>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-12">
+                                    <label class="form-label">
+                                        <i class="fas fa-robot me-1"></i>
+                                        AI Analysis
+                                    </label>
+                                    <div class="form-check mt-2">
+                                        {% if api_key_available %}
+                                            <input class="form-check-input" type="checkbox" name="use_openai" id="useOpenAI" checked>
+                                            <label class="form-check-label small" for="useOpenAI">
+                                                Enable AI Interpretation
+                                            </label>
+                                        {% else %}
+                                            <input class="form-check-input" type="checkbox" name="use_openai" id="useOpenAI" disabled>
+                                            <label class="form-check-label text-muted small" for="useOpenAI">
+                                                API key not configured
+                                            </label>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary" id="analyzeBtn" disabled>
+                                    <i class="fas fa-stethoscope me-2"></i>
+                                    Analyze Heart Sound
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Information Section -->
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-body info-card">
+                                <h6 class="card-title">
+                                    <i class="fas fa-info-circle me-1 text-info"></i>
+                                    Supported Formats
+                                </h6>
+                                <ul class="list-unstyled">
+                                    <li><i class="fas fa-music me-1 text-success"></i>MP3, WAV, M4A files</li>
+                                    <li><i class="fas fa-weight-hanging me-1 text-warning"></i>Max 16MB size</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card h-100">
+                            <div class="card-body info-card">
+                                <h6 class="card-title">
+                                    <i class="fas fa-shield-alt me-1 text-success"></i>
+                                    Privacy & Security
+                                </h6>
+                                <ul class="list-unstyled">
+                                    <li><i class="fas fa-check me-1 text-success"></i>Local processing</li>
+                                    <li><i class="fas fa-check me-1 text-success"></i>Auto file cleanup</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white mt-5 py-4">
+        <div class="container text-center">
+            <p class="mb-0">&copy; 2025 Heart Sound Analyzer. For research and educational purposes.</p>
+            <small class="text-muted">Always consult healthcare professionals for medical diagnosis.</small>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // File upload handling
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('file');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const fileName = document.getElementById('fileName');
+
+        // Click to browse
+        uploadArea.addEventListener('click', () => fileInput.click());
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                updateFileName(files[0]);
+            }
+        });
+
+        // File selection
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                updateFileName(e.target.files[0]);
+            }
+        });
+
+        function updateFileName(file) {
+            const allowedTypes = ['audio/mpeg', 'audio/wav', 'audio/x-m4a', 'audio/mp4'];
+            if (allowedTypes.includes(file.type) || 
+                file.name.toLowerCase().match(/\.(mp3|wav|m4a)$/)) {
+                fileName.textContent = `Selected: ${file.name}`;
+                analyzeBtn.disabled = false;
+            } else {
+                fileName.innerHTML = '<span class="text-danger">Invalid file type. Please select MP3, WAV, or M4A files.</span>';
+                analyzeBtn.disabled = true;
+            }
+        }
+
+        // Form submission with loading state
+        document.getElementById('uploadForm').addEventListener('submit', function() {
+            analyzeBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Analyzing...';
+            analyzeBtn.disabled = true;
+        });
+
+        // Character counter for audio context textarea
+        const audioContextTextarea = document.getElementById('audioContext');
+        const charCount = document.getElementById('charCount');
+        
+        audioContextTextarea.addEventListener('input', function() {
+            const currentLength = this.value.length;
+            charCount.textContent = currentLength;
+            
+            // Change color based on character count
+            if (currentLength > 450) {
+                charCount.className = 'text-warning';
+            } else if (currentLength > 400) {
+                charCount.className = 'text-info';
+            } else {
+                charCount.className = 'text-muted';
+            }
+        });
+
+        // Initialize Bootstrap tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    </script>
+</body>
+</html>
